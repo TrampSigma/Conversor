@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Conversor de Texto</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+/* ================= RESET & BASE ================= */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  transition: all 0.25s ease;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+  color: #fff;
+  padding: 24px;
+  animation: fadeIn 0.6s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ================= LAYOUT ================= */
+.container {
+  max-width: 1200px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 900px) {
+  .container {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ================= CARD ================= */
+.card {
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(14px);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  animation: cardUp 0.5s ease;
+}
+
+@keyframes cardUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+}
+
+.card h2 {
+  margin-bottom: 12px;
+  font-size: 1.1rem;
+  opacity: 0.9;
+}
+
+/* ================= INPUTS ================= */
+textarea {
+  width: 100%;
+  min-height: 220px;
+  resize: none;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  background: rgba(255,255,255,0.12);
+  color: #fff;
+}
+
+textarea:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(0,180,255,0.6);
+}
+
+/* ================= BUTTONS ================= */
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+button {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 600;
+  background: linear-gradient(135deg, #00b4ff, #0077ff);
+  color: #fff;
+}
+
+button:hover {
+  transform: translateY(-1px);
+}
+
+button:active {
+  transform: scale(0.96);
+}
+
+/* ================= HISTÓRICO ================= */
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.search-toggle {
+  cursor: pointer;
+  font-size: 1.2rem;
+  opacity: 0.8;
+}
+
+.search-box {
+  display: none;
+  margin-bottom: 10px;
+  position: relative;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 12px 42px 12px 14px;
+  border-radius: 12px;
+  border: none;
+  background: rgba(255,255,255,0.12);
+  color: #fff;
+}
+
+.search-box input:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(0,180,255,0.6);
+}
+
+.search-box span {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.7;
+}
+
+.history {
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Scroll */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #00b4ff, #0077ff);
+  border-radius: 6px;
+}
+
+/* ================= ITEM HISTÓRICO ================= */
+.history-item {
+  background: rgba(255,255,255,0.10);
+  padding: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  animation: fadeItem 0.4s ease forwards;
+}
+
+.history-item:hover {
+  background: rgba(255,255,255,0.18);
+}
+
+@keyframes fadeItem {
+  from { opacity: 0; transform: translateX(-6px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ================= SEM RESULTADOS ================= */
+.no-results {
+  text-align: center;
+  opacity: 0;
+  animation: popIn 0.4s ease forwards;
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to   { opacity: 1; transform: scale(1); }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- TEXTO ORIGINAL -->
+  <div class="card">
+    <h2>✏️ Texto original</h2>
+    <textarea id="inputText" placeholder="Digite o texto aqui..."></textarea>
+
+    <div class="actions">
+      <button onclick="converter()">Converter</button>
+      <button onclick="limpar()">Limpar</button>
+    </div>
+  </div>
+
+  <!-- TEXTO CONVERTIDO -->
+  <div class="card">
+    <h2>✅ Texto convertido</h2>
+    <textarea id="outputText" readonly></textarea>
+  </div>
+
+  <!-- HISTÓRICO -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <div class="history-header">
+      <h2>📜 Histórico</h2>
+      <span class="search-toggle" onclick="toggleSearch()">🔍</span>
+    </div>
+
+    <div class="search-box" id="searchBox">
+      <input type="text" id="searchInput" placeholder="Pesquisar no histórico..." oninput="filtrarHistorico()">
+      <span>🔍</span>
+    </div>
+
+    <div class="history" id="history"></div>
+  </div>
+
+</div>
+
+<script>
+let historico = [];
+
+/* ================= NORMALIZAÇÃO (IGUAL AO PYTHON) ================= */
+function normalizar(texto) {
+  // Remove acentos (equivalente ao unicodedata.normalize + encode/decode)
+  texto = texto.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+
+  // Substitui espaços, pontos e hífens por underscore
+  texto = texto.replace(/[.\-\s]+/g, "_");
+
+  // Remove caracteres inválidos
+  texto = texto.replace(/[^a-zA-Z0-9_]/g, "");
+
+  // Remove underscores duplicados
+  texto = texto.replace(/_+/g, "_");
+
+  // Remove underscore no início e no fim
+  return texto.replace(/^_+|_+$/g, "");
+}
+
+/* ================= AÇÕES ================= */
+function converter() {
+  const input = document.getElementById("inputText").value.trim();
+  if (!input) return;
+
+  const convertido = normalizar(input);
+  document.getElementById("outputText").value = convertido;
+
+  if (!historico.includes(convertido)) {
+    historico.unshift(convertido);
+  }
+
+  renderHistorico(historico);
+}
+
+function limpar() {
+  document.getElementById("inputText").value = "";
+  document.getElementById("outputText").value = "";
+}
+
+function renderHistorico(lista) {
+  const container = document.getElementById("history");
+  container.innerHTML = "";
+
+  if (lista.length === 0) {
+    container.innerHTML = `<div class="no-results">Nenhuma correspondência encontrada</div>`;
+    return;
+  }
+
+  lista.forEach((item, index) => {
+    const div = document.createElement("div");
+    div.className = "history-item";
+    div.style.animationDelay = `${index * 60}ms`;
+    div.textContent = item;
+    div.onclick = () => {
+      document.getElementById("outputText").value = item;
+    };
+    container.appendChild(div);
+  });
+}
+
+function toggleSearch() {
+  const box = document.getElementById("searchBox");
+  box.style.display = box.style.display === "block" ? "none" : "block";
+  document.getElementById("searchInput").value = "";
+  renderHistorico(historico);
+}
+
+function filtrarHistorico() {
+  const termo = document.getElementById("searchInput").value.toLowerCase();
+  const filtrado = historico.filter(h => h.toLowerCase().includes(termo));
+  renderHistorico(filtrado);
+}
+</script>
+
+</body>
+</html>
+
